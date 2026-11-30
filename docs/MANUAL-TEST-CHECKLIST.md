@@ -4,6 +4,11 @@ The rows in [parity-matrix.md](parity-matrix.md) marked **Unchecked** are built 
 
 Run the app from a build (`dotnet build src/App`, then the exe in `src/App/bin/Debug/net10.0-windows10.0.19041.0/win-x64/`), or install the latest test release. Use `--data <folder>` to point it at a throwaway data folder so your real feeds stay untouched.
 
+## Article sort menu regression (#38)
+
+- [ ] With a feed selected, choose View → Oldest Article on Top, then Newest Article on Top: neither crashes, articles reorder by date, and exactly one sort item is checked. Repeat by clicking the already checked item.
+- [ ] Repeat in column layout and with a The Old Reader feed. Restart the app and confirm the selected date order persists.
+
 ## NetNewsWire 7.3 theme media (#32)
 
 Verified on 2026-11-10 using the PR #33 Debug build in WebView2, a disposable profile, and a localhost JSON Feed with generated PNG artwork, WAV audio and MP4 video. All three rows passed in Light and Dark appearance. The both-tags theme was installed through the app; the two fallback themes were added through the profile’s Themes folder. No visual defects found. These checks cover rendering and placement, not playback or remote media availability.
