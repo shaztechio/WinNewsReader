@@ -760,16 +760,9 @@ public sealed partial class MainWindow : Window
 
 	private void OnToggleHideReadFeeds(object sender, RoutedEventArgs e) => ViewModel.ToggleHideReadFeeds();
 
-	private void OnSortNewestFirst(object sender, RoutedEventArgs e) => SetSort(oldestFirst: false, (AppBarToggleButton)sender);
+	private void OnSortNewestFirst(object sender, RoutedEventArgs e) => ViewModel.SetSortOldestFirst(false);
 
-	private void OnSortOldestFirst(object sender, RoutedEventArgs e) => SetSort(oldestFirst: true, (AppBarToggleButton)sender);
-
-	/// <summary>The two sort items act as a pair; clicking the checked one leaves it checked.</summary>
-	private void SetSort(bool oldestFirst, AppBarToggleButton button)
-	{
-		ViewModel.SetSortOldestFirst(oldestFirst);
-		button.IsChecked = true;
-	}
+	private void OnSortOldestFirst(object sender, RoutedEventArgs e) => ViewModel.SetSortOldestFirst(true);
 
 	private DataTemplate? _rowTemplate;
 
