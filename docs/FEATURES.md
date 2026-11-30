@@ -39,6 +39,8 @@ Article themes support NetNewsWire 7.3’s `[[primary_media]]` and `[[enclosures
 
 Install and Restart shows download progress in the update dialog, then prepares the update and restarts the app. Update check and installation failures appear in both the Activity Log and Error Log, including automatic checks at startup. Entries include the update feed URL, channel and exception details.
 
+Failures reported by menu actions, such as copying a URL, opening the browser or an app folder, and opening import/export file pickers, also appear in the Activity Log and Error Log. A dialog explains the failure when no other dialog is open.
+
 ## Accounts
 
 Choose **File → Add Account…**, pick a service and sign in. Passwords are kept in Windows Credential Manager, not in a file.
