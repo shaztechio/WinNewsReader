@@ -6,7 +6,7 @@ A free feed reader for Windows, a native port of [NetNewsWire](https://github.co
 
 ![WinNewsReader](site/help/images/window-light.png)
 
-**Status:** version 1.0.2. The installer is code-signed, but a new publisher has little SmartScreen reputation, so Windows may still warn when you install.
+The installer is code-signed, but a new publisher has little SmartScreen reputation, so Windows may still warn when you install.
 
 ## Features
 
@@ -31,9 +31,20 @@ dotnet run --project src/App
 
 ## Security review workflows
 
-The Actions tab has two on-demand workflows from [multi-llm-security-review](https://github.com/shaztechio/multi-llm-security-review): **Security review** for provider selection, and **Security review (advanced)** for model overrides, OpenRouter tuning and SARIF controls. Both pin the workflow and tool to the same release 1.1.4 commit, which includes Gemini live log streaming and one continuation attempt if Gemini exits successfully without completing its report and SARIF. The continuation shares the original timeout budget; incomplete output still fails the review. With **Stream logs** enabled (the default), Claude, Codex, Gemini and OpenRouter show live progress in the job log. Gemini shows session start, tool names and paths, warnings and completion statistics; model text and file contents stay in the log artifact.
+Run security reviews on demand from the **Actions** tab using [multi-llm-security-review](https://github.com/shaztechio/multi-llm-security-review):
 
-Add repository Actions secrets for the providers you select: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` and/or `OPENROUTER_API_KEY`. Enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**, then choose a workflow and **Run workflow**. Claude and Codex are selected by default; Gemini and OpenRouter are opt-in. Each selected provider opens its own draft PR with fixes and a findings report; SARIF findings go to code scanning. Reports, PRs and log artifacts are public in this repository. These workflows do not run automatically on pushes or pull requests.
+- **Security review:** choose providers and run with the default settings.
+- **Security review (advanced):** override models, tune OpenRouter, or adjust SARIF reporting.
+
+To set up and run a review:
+
+1. Add Actions secrets for the providers you want to use: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and/or `OPENROUTER_API_KEY`.
+2. Enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
+3. Open either workflow, choose providers, and select **Run workflow**. Claude and Codex are selected by default; Gemini and OpenRouter are opt-in.
+
+Each selected provider opens its own draft PR with fixes and a findings report. SARIF findings go to code scanning. **Stream logs** is on by default and shows live progress in the job log; detailed logs are available as artifacts.
+
+Reports, PRs, and log artifacts are public in this repository. Reviews run only when requested, never automatically on pushes or pull requests. Both workflows pin the review workflow and tool to the same commit.
 
 ## Documentation
 
