@@ -4,6 +4,17 @@ The rows in [parity-matrix.md](parity-matrix.md) marked **Unchecked** are built 
 
 Run the app from a build (`dotnet build src/App`, then the exe in `src/App/bin/Debug/net10.0-windows10.0.19041.0/win-x64/`), or install the latest test release. Use `--data <folder>` to point it at a throwaway data folder so your real feeds stay untouched.
 
+## Menu handler audit
+
+The [source audit](MENU-HANDLER-AUDIT.md) inventories all named and generated menu handlers. These interactive checks are still pending; a source review and the Core tests do not verify WinUI event delivery.
+
+- [ ] On a disposable profile with no article selected, invoke every enabled File, Edit, View, Go, Article, Window and Help command. Cancel file pickers and dialogs; confirm no crash or unintended change.
+- [ ] With feeds and articles present, repeat every command in the audit inventory, including all five sort fields, themes, text sizes, single/multiple selection and the already checked toggles.
+- [ ] Exercise sidebar feed/folder/account/multiple-selection menus, empty sidebar space, article menus, status gear/theme menus and tray Open/Exit. Confirm destructive operations only in the disposable profile.
+- [ ] Check New Folder, OPML import/export and theme installation with invalid files or unwritable destinations. Confirm errors appear instead of closing the app.
+- [ ] Check Copy commands with unavailable clipboard access, browser/folder commands when shell launch fails, and Share with missing, malformed and non-HTTP article URLs. Confirm errors are reported; repeat Share after an opening failure.
+- [ ] Repeat relevant actions on a real sync account, including offline/failed authentication; check empty feeds and cancelled account dialogs.
+
 ## Article sort menu regression (#38)
 
 - [ ] With a feed selected, choose View → Oldest Article on Top, then Newest Article on Top: neither crashes, articles reorder by date, and exactly one sort item is checked. Repeat by clicking the already checked item.

@@ -596,7 +596,7 @@ public sealed partial class MainWindow : Window
 			args.Cancel = true;
 			if (args.IsUserInitiated && IsWebUrl(args.Uri))
 			{
-				MainViewModel.OpenInBrowser(args.Uri);
+				OpenInBrowser(args.Uri);
 			}
 		};
 		// Matches are counted by the page, and a new article starts the search over.
@@ -643,7 +643,7 @@ public sealed partial class MainWindow : Window
 			args.Handled = true;
 			if (args.IsUserInitiated)
 			{
-				MainViewModel.OpenInBrowser(args.Uri);
+				OpenInBrowser(args.Uri);
 			}
 		};
 		core.LaunchingExternalUriScheme += (_, args) => args.Cancel = true;
@@ -746,11 +746,11 @@ public sealed partial class MainWindow : Window
 
 	private async void OnNewFeed(object sender, RoutedEventArgs e) => await ShowNewFeedDialogAsync();
 
-	private async void OnNewFolder(object sender, RoutedEventArgs e) => await ShowNewFolderDialogAsync();
+	private async void OnNewFolder(object sender, RoutedEventArgs e) => await RunReportingErrorsAsync("Couldn’t Create Folder", ShowNewFolderDialogAsync);
 
-	private async void OnImport(object sender, RoutedEventArgs e) => await ImportAsync();
+	private async void OnImport(object sender, RoutedEventArgs e) => await RunReportingErrorsAsync("Couldn’t Import Subscriptions", ImportAsync);
 
-	private async void OnExport(object sender, RoutedEventArgs e) => await ExportAsync();
+	private async void OnExport(object sender, RoutedEventArgs e) => await RunReportingErrorsAsync("Couldn’t Export Subscriptions", ExportAsync);
 
 	private async void OnAddAccount(object sender, RoutedEventArgs e) => await ShowAddAccountDialogAsync();
 
@@ -971,7 +971,9 @@ public sealed partial class MainWindow : Window
 	}
 
 	/// <summary>A zipped theme, or the Info.plist in a .nnwtheme folder: the file picker can't pick folders.</summary>
-	private async Task InstallThemeFromFileAsync()
+	private Task InstallThemeFromFileAsync() => RunReportingErrorsAsync("Couldn’t Install Theme", PickThemeFileAsync);
+
+	private async Task PickThemeFileAsync()
 	{
 		var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.Downloads };
 		picker.FileTypeFilter.Add(".zip");
@@ -1316,7 +1318,7 @@ public sealed partial class MainWindow : Window
 		}
 		else if (result == ContentDialogResult.Secondary)
 		{
-			MainViewModel.OpenInBrowser("https://github.com/shaztechio/WinNewsReader/issues/new?title=" + Uri.EscapeDataString("Crash: " + Path.GetFileNameWithoutExtension(pending[^1])));
+			OpenInBrowser("https://github.com/shaztechio/WinNewsReader/issues/new?title=" + Uri.EscapeDataString("Crash: " + Path.GetFileNameWithoutExtension(pending[^1])));
 		}
 		foreach (var report in pending)
 		{
@@ -1455,7 +1457,7 @@ public sealed partial class MainWindow : Window
 			}
 			else if (item.Feed!.HomePageUrl is { } homePage)
 			{
-				MainViewModel.OpenInBrowser(homePage);
+				OpenInBrowser(homePage);
 			}
 			e.Handled = true;
 		}
@@ -1465,8 +1467,8 @@ public sealed partial class MainWindow : Window
 	private MenuFlyout SidebarEmptySpaceMenu()
 	{
 		var menu = new MenuFlyout();
-		menu.Items.Add(MenuItem("New Feed…", () => _ = ShowNewFeedDialogAsync()));
-		menu.Items.Add(MenuItem("New Folder…", () => _ = ShowNewFolderDialogAsync()));
+		menu.Items.Add(MenuItem("New Feed…", () => ShowNewFeedDialogAsync()));
+		menu.Items.Add(MenuItem("New Folder…", ShowNewFolderDialogAsync));
 		if (ViewModel.Settings.ToolbarHidden)
 		{
 			menu.Items.Add(new MenuFlyoutSeparator());
@@ -1522,11 +1524,12 @@ public sealed partial class MainWindow : Window
 		}
 	}
 
-	private void OnOpenIconCache(object sender, RoutedEventArgs e)
+	private async void OnOpenIconCache(object sender, RoutedEventArgs e) => await RunReportingErrorsAsync("Couldn’t Open Icon Cache Folder", () =>
 	{
 		Directory.CreateDirectory(MainViewModel.FeedIconsDirectory);
 		System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(MainViewModel.FeedIconsDirectory) { UseShellExecute = true });
-	}
+		return Task.CompletedTask;
+	});
 
 	private async void OnRebuildSearchIndex(object sender, RoutedEventArgs e) =>
 		await RunReportingErrorsAsync("Couldn’t Rebuild the Search Index", () => Task.Run(() =>
@@ -1537,11 +1540,12 @@ public sealed partial class MainWindow : Window
 			}
 		}));
 
-	private void OnOpenAppDataFolder(object sender, RoutedEventArgs e)
+	private async void OnOpenAppDataFolder(object sender, RoutedEventArgs e) => await RunReportingErrorsAsync("Couldn’t Open App Data Folder", () =>
 	{
 		Directory.CreateDirectory(App.DataDirectory);
 		System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(App.DataDirectory) { UseShellExecute = true });
-	}
+		return Task.CompletedTask;
+	});
 
 	/// <summary>NetNewsWire's About window: the version, and credit to NetNewsWire, whose code and design this app ports.</summary>
 	private void OnAbout(object sender, RoutedEventArgs e) => _ = ShowAboutAsync();
@@ -1571,24 +1575,24 @@ public sealed partial class MainWindow : Window
 	// NetNewsWire's Help menu (HelpURL), with this project's pages: help on the website, the repository and its issues.
 	private const string HelpUrl = "https://winnewsreader.com/help/";
 
-	private void OnHelp(object sender, RoutedEventArgs e) => MainViewModel.OpenInBrowser(HelpUrl);
+	private void OnHelp(object sender, RoutedEventArgs e) => OpenInBrowser(HelpUrl);
 
 	/// <summary>NetNewsWire's Keyboard Shortcuts window: the shortcuts, listed in a window of their own.</summary>
 	private void OnKeyboardShortcutsHelp(object sender, RoutedEventArgs e) => OpenUtilityWindow("Shortcuts");
 
 	private async void OnCheckForUpdates(object sender, RoutedEventArgs e) => await CheckForUpdatesAsync(userAsked: true);
 
-	private void OnReleaseNotes(object sender, RoutedEventArgs e) => MainViewModel.OpenInBrowser("https://winnewsreader.com/news/");
+	private void OnReleaseNotes(object sender, RoutedEventArgs e) => OpenInBrowser("https://winnewsreader.com/news/");
 
-	private void OnWebsite(object sender, RoutedEventArgs e) => MainViewModel.OpenInBrowser("https://winnewsreader.com/");
+	private void OnWebsite(object sender, RoutedEventArgs e) => OpenInBrowser("https://winnewsreader.com/");
 
-	private void OnSourceCode(object sender, RoutedEventArgs e) => MainViewModel.OpenInBrowser("https://github.com/shaztechio/WinNewsReader");
+	private void OnSourceCode(object sender, RoutedEventArgs e) => OpenInBrowser("https://github.com/shaztechio/WinNewsReader");
 
 	/// <summary>NetNewsWire's Help → Add NetNewsWire News Feed: subscribes On This PC to this app's own news.</summary>
 	private async void OnAddNewsFeed(object sender, RoutedEventArgs e) =>
 		await RunReportingErrorsAsync("Couldn’t Add the News Feed", () => ViewModel.SubscribeAsync("https://winnewsreader.com/feed.xml", ViewModel.Accounts[0], null));
 
-	private void OnReportProblem(object sender, RoutedEventArgs e) => MainViewModel.OpenInBrowser("https://github.com/shaztechio/WinNewsReader/issues");
+	private void OnReportProblem(object sender, RoutedEventArgs e) => OpenInBrowser("https://github.com/shaztechio/WinNewsReader/issues");
 
 	/// <summary>
 	/// NetNewsWire's Toggle Sidebar. The sidebar's toolbar buttons stay in reach by moving over the timeline, as the
@@ -1629,6 +1633,15 @@ public sealed partial class MainWindow : Window
 	/// </summary>
 	private void Share(IReadOnlyList<ArticleItem> articles)
 	{
+		_ = RunReportingErrorsAsync("Couldn’t Share Articles", () =>
+		{
+			ShowShareSheet(articles);
+			return Task.CompletedTask;
+		});
+	}
+
+	private void ShowShareSheet(IReadOnlyList<ArticleItem> articles)
+	{
 		var links = articles.OrderBy(article => article.Article.LogicalDatePublished).Select(article => article.LinkUrl).OfType<string>().ToList();
 		if (links.Count == 0)
 		{
@@ -1639,19 +1652,34 @@ public sealed partial class MainWindow : Window
 		void OnDataRequested(DataTransferManager sender, DataRequestedEventArgs args)
 		{
 			sender.DataRequested -= OnDataRequested;
-			if (links.Count == 1 && Uri.TryCreate(links[0], UriKind.Absolute, out var uri))
+			try
 			{
-				args.Request.Data.Properties.Title = articles.First(article => article.LinkUrl == links[0]).Title is { Length: > 0 } title ? title : links[0];
-				args.Request.Data.SetWebLink(uri);
+				if (links.Count == 1 && Uri.TryCreate(links[0], UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+				{
+					args.Request.Data.Properties.Title = articles.First(article => article.LinkUrl == links[0]).Title is { Length: > 0 } title ? title : links[0];
+					args.Request.Data.SetWebLink(uri);
+				}
+				else
+				{
+					args.Request.Data.Properties.Title = $"{links.Count} Articles";
+				}
+				args.Request.Data.SetText(string.Join(Environment.NewLine, links));
 			}
-			else
+			catch (Exception ex) when (ex is not OutOfMemoryException)
 			{
-				args.Request.Data.Properties.Title = $"{links.Count} Articles";
+				args.Request.FailWithDisplayText($"Couldn’t Share Articles: {ex.Message}");
 			}
-			args.Request.Data.SetText(string.Join(Environment.NewLine, links));
 		}
 		manager.DataRequested += OnDataRequested;
-		DataTransferManagerInterop.ShowShareUIForWindow(window);
+		try
+		{
+			DataTransferManagerInterop.ShowShareUIForWindow(window);
+		}
+		catch
+		{
+			manager.DataRequested -= OnDataRequested;
+			throw;
+		}
 	}
 
 	private void OnToggleStarred(object sender, RoutedEventArgs e) => ViewModel.ToggleStarred();
@@ -1739,9 +1767,15 @@ public sealed partial class MainWindow : Window
 	{
 		foreach (var article in ViewModel.SelectedArticles)
 		{
-			MainViewModel.OpenInBrowser(article.LinkUrl);
+			OpenInBrowser(article.LinkUrl);
 		}
 	}
+
+	private void OpenInBrowser(string? url) => _ = RunReportingErrorsAsync("Couldn’t Open Browser", () =>
+	{
+		MainViewModel.OpenInBrowser(url);
+		return Task.CompletedTask;
+	});
 
 	// Context menus
 
@@ -1823,7 +1857,7 @@ public sealed partial class MainWindow : Window
 		if (item.Feed is { } feed)
 		{
 			menu.Items.Add(new MenuFlyoutSeparator());
-			menu.Items.Add(MenuItem("Open Home Page", () => MainViewModel.OpenInBrowser(feed.HomePageUrl), feed.HomePageUrl is not null));
+			menu.Items.Add(MenuItem("Open Home Page", () => OpenInBrowser(feed.HomePageUrl), feed.HomePageUrl is not null));
 			menu.Items.Add(new MenuFlyoutSeparator());
 			menu.Items.Add(MenuItem("Copy Feed URL", () => CopyToClipboard(feed.Url)));
 			menu.Items.Add(MenuItem("Copy Home Page URL", () => CopyToClipboard(feed.HomePageUrl), feed.HomePageUrl is not null));
@@ -1940,7 +1974,7 @@ public sealed partial class MainWindow : Window
 			if (article.LinkUrl is { } link)
 			{
 				// The toolbar's article actions, for the article being read.
-				var linkItems = new List<MenuFlyoutItemBase> { MenuItem("Open in Browser", () => MainViewModel.OpenInBrowser(link)) };
+				var linkItems = new List<MenuFlyoutItemBase> { MenuItem("Open in Browser", () => OpenInBrowser(link)) };
 				if (article == ViewModel.SelectedArticle)
 				{
 					linkItems.Add(MenuItem(ViewModel.IsShowingReaderView ? "Hide Reader View" : "Show Reader View", ViewModel.ToggleReaderView));
@@ -1960,7 +1994,7 @@ public sealed partial class MainWindow : Window
 			{
 				foreach (var target in targets)
 				{
-					MainViewModel.OpenInBrowser(target.LinkUrl);
+					OpenInBrowser(target.LinkUrl);
 				}
 			})]);
 		}
@@ -1992,22 +2026,29 @@ public sealed partial class MainWindow : Window
 			_ => (element as ContentControl)?.Content is FrameworkElement content ? content.DataContext : null,
 		};
 
-	private static MenuFlyoutItem MenuItem(string text, Action action, bool isEnabled = true)
+	private MenuFlyoutItem MenuItem(string text, Action action, bool isEnabled = true) =>
+		MenuItem(text, () => { action(); return Task.CompletedTask; }, isEnabled);
+
+	private MenuFlyoutItem MenuItem(string text, Func<Task> action, bool isEnabled = true)
 	{
 		var item = new MenuFlyoutItem { Text = text, IsEnabled = isEnabled };
-		item.Click += (_, _) => action();
+		item.Click += async (_, _) => await RunReportingErrorsAsync($"Couldn’t {text.TrimEnd('…')}", action);
 		return item;
 	}
 
-	private static void CopyToClipboard(string? text)
+	private void CopyToClipboard(string? text)
 	{
 		if (text is null)
 		{
 			return;
 		}
-		var package = new DataPackage();
-		package.SetText(text);
-		Clipboard.SetContent(package);
+		_ = RunReportingErrorsAsync("Couldn’t Copy to Clipboard", () =>
+		{
+			var package = new DataPackage();
+			package.SetText(text);
+			Clipboard.SetContent(package);
+			return Task.CompletedTask;
+		});
 	}
 
 	// Dialogs
@@ -2351,6 +2392,7 @@ public sealed partial class MainWindow : Window
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
+			ViewModel.Activity.Add(ActivityLevel.Error, "WinNewsReader", null, $"{title}: {ex}");
 			await ShowMessageAsync(title, ex.Message);
 		}
 	}
@@ -2577,7 +2619,7 @@ public sealed partial class MainWindow : Window
 		Add(VirtualKey.I, Ctrl, null, () => _ = ShowInspectorAsync(null));
 		Add(VirtualKey.F, CtrlAlt, null, () => SearchBox.Focus(FocusState.Keyboard));
 		Add(VirtualKey.S, CtrlAlt, null, ToggleSidebar);
-		Add(VirtualKey.F1, None, null, () => MainViewModel.OpenInBrowser(HelpUrl));
+		Add(VirtualKey.F1, None, null, () => OpenInBrowser(HelpUrl));
 		Add(Comma, Ctrl, null, OpenPreferences);
 		Add(VirtualKey.K, CtrlAlt, null, ViewModel.MarkAboveRead);
 		Add(VirtualKey.K, CtrlShift, null, ViewModel.MarkBelowRead);
@@ -2599,8 +2641,8 @@ public sealed partial class MainWindow : Window
 		Add(VirtualKey.F3, Shift, null, FindPrevious);
 		Add(VirtualKey.Number0, Ctrl, null, Activate);
 		// Ctrl+Right opens the article only with the article focused, since elsewhere it expands rows and moves by words.
-		Add(VirtualKey.Right, Ctrl, Pane.Article, () => MainViewModel.OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
-		Add(VirtualKey.Right, CtrlShift, Pane.Article, () => MainViewModel.OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
+		Add(VirtualKey.Right, Ctrl, Pane.Article, () => OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
+		Add(VirtualKey.Right, CtrlShift, Pane.Article, () => OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
 		Add(Slash, Ctrl, null, ViewModel.SelectNextUnread);
 		Add(VirtualKey.Number1, Ctrl, null, () => ViewModel.SelectSmartFeed(SidebarItemKind.Today));
 		Add(VirtualKey.Number2, Ctrl, null, () => ViewModel.SelectSmartFeed(SidebarItemKind.AllUnread));
@@ -2628,8 +2670,8 @@ public sealed partial class MainWindow : Window
 		// Shift opens in the background on the Mac; Windows can't open a browser behind the app, so both open normally.
 		foreach (var modifiers in new[] { None, Shift })
 		{
-			Add(VirtualKey.B, modifiers, null, () => MainViewModel.OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
-			Add(VirtualKey.Enter, modifiers, null, () => MainViewModel.OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
+			Add(VirtualKey.B, modifiers, null, () => OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
+			Add(VirtualKey.Enter, modifiers, null, () => OpenInBrowser(ViewModel.SelectedArticle?.LinkUrl));
 		}
 		Add(VirtualKey.A, None, null, () => ViewModel.SelectAdjacentSidebarItem(-1));
 		Add(VirtualKey.Z, None, null, () => ViewModel.SelectAdjacentSidebarItem(1));
