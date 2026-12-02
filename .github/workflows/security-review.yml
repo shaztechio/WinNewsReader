@@ -33,7 +33,7 @@ on:
         type: boolean
         default: true
       gemini:
-        description: "Gemini Argon (experimental)"
+        description: "Gemini Neon (experimental)"
         type: boolean
         default: false
       openrouter:
@@ -56,12 +56,12 @@ jobs:
       pull-requests: write
       security-events: write # code scanning upload
       actions: read          # needed by the SARIF upload on private repos
-    uses: shaztechio/multi-llm-security-review/.github/workflows/security-review.yml@37c13b73aa799ffc49433f5754553877d109a7a4 # 1.1.4, pinned by commit; bump deliberately after reviewing the tool repo
+    uses: shaztechio/multi-llm-security-review/.github/workflows/security-review.yml@7092ca51346557f626bdf8581a6b4a07556da67e # 1.1.5, pinned by commit; bump deliberately after reviewing the tool repo
     with:
       anthropic: ${{ inputs.anthropic }}
       openai: ${{ inputs.openai }}
       gemini: ${{ inputs.gemini }}
-      gemini-model: "gemini-4-argon"
+      gemini-model: "gemini-4-neon"
       openrouter: ${{ inputs.openrouter }}
       openrouter-model: "z-ai/glm-5.3:floor"
       openrouter-max-turns: ""
@@ -71,7 +71,7 @@ jobs:
       codex-model: ""
       draft: ${{ inputs.draft }}
       upload-sarif: true
-      tool-ref: 37c13b73aa799ffc49433f5754553877d109a7a4 # 1.1.4; keep in step with the @ref on the uses: line
+      tool-ref: 7092ca51346557f626bdf8581a6b4a07556da67e # 1.1.5; keep in step with the @ref on the uses: line
     secrets: # only what the review needs, not every secret in the repo
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
