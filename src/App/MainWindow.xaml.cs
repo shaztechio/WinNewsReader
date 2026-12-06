@@ -2017,14 +2017,22 @@ public sealed partial class MainWindow : Window
 		}
 	}
 
-	private static object? DataContextOf(FrameworkElement? element) =>
-		element switch
+	private static object? DataContextOf(DependencyObject? element)
+	{
+		for (var current = element; current is not null; current = VisualTreeHelper.GetParent(current))
 		{
-			null => null,
-			{ DataContext: SidebarItem or ArticleItem } => element.DataContext,
-			ContentControl { Content: SidebarItem or ArticleItem } control => control.Content,
-			_ => (element as ContentControl)?.Content is FrameworkElement content ? content.DataContext : null,
-		};
+			switch (current)
+			{
+				case FrameworkElement { DataContext: SidebarItem or ArticleItem } fe:
+					return fe.DataContext;
+				case ContentControl { Content: SidebarItem or ArticleItem } control:
+					return control.Content;
+				case ContentControl { Content: FrameworkElement { DataContext: SidebarItem or ArticleItem } content }:
+					return content.DataContext;
+			}
+		}
+		return null;
+	}
 
 	private MenuFlyoutItem MenuItem(string text, Action action, bool isEnabled = true) =>
 		MenuItem(text, () => { action(); return Task.CompletedTask; }, isEnabled);
