@@ -161,7 +161,9 @@ public partial class App : Application
 		UpdateSystemTray();
 		StartNotifications(window.ViewModel, window);
 		window.Activate();
-		SingleInstance.Launched += targets => window.DispatcherQueue.TryEnqueue(() => HandleLaunch(targets));
+		var dispatcher = window.DispatcherQueue;
+		SingleInstance.Launched += targets => dispatcher.TryEnqueue(() => HandleLaunch(targets));
+		SingleInstance.OnExitRequested(() => dispatcher.TryEnqueue(ExitAllWindows));
 		// Once the window is up: what the launch was asked to open, then last time's crash report and the update check.
 		window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
 		{
@@ -201,6 +203,7 @@ public partial class App : Application
 		{
 			_accounts.Dispose();
 			_downloader.Dispose();
+			SingleInstance.Release();
 		}
 		else if (window.ViewModel.IsPrimary)
 		{

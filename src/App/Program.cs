@@ -14,16 +14,23 @@ public static class Program
 	[STAThread]
 	public static int Main(string[] args)
 	{
+		var isFirstRunAfterInstall = false;
 		VelopackApp.Build()
 			.OnAfterInstallFastCallback(_ => ShellRegistrationFor(register: true))
 			.OnAfterUpdateFastCallback(_ => ShellRegistrationFor(register: true))
-			.OnBeforeUninstallFastCallback(_ => ShellRegistrationFor(register: false))
+			.OnBeforeUninstallFastCallback(_ =>
+			{
+				SingleInstance.ShutdownRunningInstance(App.DataDirectory);
+				ShellRegistrationFor(register: false);
+			})
+			.OnFirstRun(_ => isFirstRunAfterInstall = true)
 			.Run();
 
 		WinRT.ComWrappersSupport.InitializeComWrappers();
-		// Only one copy runs for a data folder; a second launch passes its arguments to the first and ends.
+		// Only one copy runs for a data folder; a second launch passes its arguments to the first and ends, unless it's a
+		// different version or fresh install, in which case it asks before closing the running copy and taking over.
 		var launch = LaunchArguments.From(args);
-		if (!SingleInstance.TryBecomeFirst(App.DataDirectory, launch.Targets))
+		if (!SingleInstance.TryBecomeFirst(App.DataDirectory, launch.Targets, isFirstRunAfterInstall))
 		{
 			return 0;
 		}
