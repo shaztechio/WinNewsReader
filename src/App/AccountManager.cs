@@ -74,7 +74,7 @@ public sealed class AccountManager(string dataRoot, FeedDownloader downloader, I
 		var name = AccountRules.UniqueName(AccountKinds.DisplayName(kind), _accounts.Select(account => account.Name));
 		var record = new AccountRecord(Guid.NewGuid().ToString("N"), kind, name, endpoint, username);
 		credentials.SetSecret(CredentialTarget(record.AccountId), username, password);
-		AccountsFile.Save(AccountsPath, [.. AccountsFile.Load(AccountsPath), record]);
+		AccountsFile.Save(AccountsPath, (AccountRecord[])[.. AccountsFile.Load(AccountsPath), record]);
 		var account = OpenSyncAccount(record, password);
 		_accounts.Add(account);
 		return account;
