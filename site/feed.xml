@@ -5,8 +5,15 @@
 	<link rel="self" type="application/atom+xml" href="https://winnewsreader.com/feed.xml"/>
 	<link rel="alternate" type="text/html" href="https://winnewsreader.com/"/>
 	<id>https://winnewsreader.com/feed.xml</id>
-	<updated>2026-11-30T00:00:00Z</updated>
+	<updated>2026-12-06T00:00:00Z</updated>
 	<author><name>WinNewsReader</name></author>
+	<entry>
+		<title>WinNewsReader 1.0.5</title>
+		<link rel="alternate" type="text/html" href="https://winnewsreader.com/news/#v1.0.5"/>
+		<id>https://winnewsreader.com/news/2026-12-06-1-0-5</id>
+		<updated>2026-12-06T00:00:00Z</updated>
+		<summary type="html">&lt;p&gt;This update fixes timeline menu and crash issues.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Right-clicking an article in the timeline now shows its context menu in both standard and column layouts.&lt;/li&gt;&lt;li&gt;Using the article sort menu no longer crashes the app.&lt;/li&gt;&lt;li&gt;Menu action failures are handled and reported cleanly instead of crashing.&lt;/li&gt;&lt;/ul&gt;</summary>
+	</entry>
 	<entry>
 		<title>WinNewsReader 1.0.4</title>
 		<link rel="alternate" type="text/html" href="https://winnewsreader.com/news/#v1.0.4"/>
