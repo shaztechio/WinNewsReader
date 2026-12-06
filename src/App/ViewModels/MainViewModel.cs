@@ -266,10 +266,10 @@ public sealed partial class MainViewModel : ObservableObject
 		switch (action)
 		{
 			case NotificationAction.MarkRead:
-				account.SetArticleStatus([articleId], StatusKey.Read, true);
+				account.SetArticleStatus((string[])[articleId], StatusKey.Read, true);
 				break;
 			case NotificationAction.MarkStarred:
-				account.SetArticleStatus([articleId], StatusKey.Starred, true);
+				account.SetArticleStatus((string[])[articleId], StatusKey.Starred, true);
 				break;
 			default:
 				EndSearch();
@@ -345,7 +345,7 @@ public sealed partial class MainViewModel : ObservableObject
 		// Choosing one article elsewhere, as Next Unread does, makes it the whole selection.
 		if (!_settingSelection)
 		{
-			SelectedArticles = newValue is null ? [] : [newValue];
+			SelectedArticles = newValue is null ? [] : (ArticleItem[])[newValue];
 			SelectionChanged();
 		}
 		if (oldValue?.ArticleId == newValue?.ArticleId && oldValue?.Account == newValue?.Account)
@@ -368,7 +368,7 @@ public sealed partial class MainViewModel : ObservableObject
 		var theme = CurrentTheme;
 		if (item is null && HasMultipleSelection)
 		{
-			return ArticleRenderer.PageHtml(ArticleRenderer.MultipleSelection(theme, [.. SelectedArticles.Select(article => (article.FeedName, article.Title))]), Themes.PageTemplate);
+			return ArticleRenderer.PageHtml(ArticleRenderer.MultipleSelection(theme, SelectedArticles.Select(article => (article.FeedName, article.Title)).ToList()), Themes.PageTemplate);
 		}
 		if (item is null)
 		{
@@ -396,7 +396,7 @@ public sealed partial class MainViewModel : ObservableObject
 	private static DateTimeOffset TodayCutoff => DateTimeOffset.Now.AddHours(-24);
 
 	/// <summary>The accounts the reader has on: the sidebar, search, refresh and notifications leave the others alone.</summary>
-	public IReadOnlyList<IAccount> Accounts => [.. _accounts.Accounts.Where(account => !Settings.DisabledAccountIds.Contains(account.AccountId))];
+	public IReadOnlyList<IAccount> Accounts => _accounts.Accounts.Where(account => !Settings.DisabledAccountIds.Contains(account.AccountId)).ToList();
 
 	/// <summary>Every account, on or off, for the Accounts preferences.</summary>
 	public IReadOnlyList<IAccount> AllAccounts => _accounts.Accounts;
@@ -586,7 +586,7 @@ public sealed partial class MainViewModel : ObservableObject
 		_rebuildingSidebar = true;
 		SidebarItems.Clear();
 		SidebarItems.Add(SidebarItem.Group(SidebarItemKind.SmartFeedsGroup, "Smart Feeds",
-		[
+		(SidebarItem[])[
 			SidebarItem.SmartFeed(SidebarItemKind.Today, "Today"),
 			SidebarItem.SmartFeed(SidebarItemKind.AllUnread, "All Unread"),
 			SidebarItem.SmartFeed(SidebarItemKind.Starred, "Starred"),
@@ -596,7 +596,7 @@ public sealed partial class MainViewModel : ObservableObject
 		{
 			var store = account.Store;
 			SidebarItems.Add(SidebarItem.Group(SidebarItemKind.AccountGroup, account.Name,
-			[
+			(SidebarItem[])[
 				.. store.GetTopLevelFeeds().SortedByName().Select(feed => SidebarItem.ForFeed(feed, null, account)).Where(Shown),
 				.. store.GetFolders().SortedByName().Select(folder =>
 					SidebarItem.ForFolder(folder, store.GetFeeds(folder.FolderId).SortedByName().Select(feed => SidebarItem.ForFeed(feed, folder, account)).Where(Shown), account))
@@ -962,7 +962,7 @@ public sealed partial class MainViewModel : ObservableObject
 	/// </summary>
 	public IEnumerable<(IAccount Account, IReadOnlyList<(string Name, StoredFolder? Folder)> Destinations)> OtherAccountDestinations(SidebarItem feedItem) =>
 		Accounts.Where(account => account != feedItem.Account).Select(account =>
-			(account, (IReadOnlyList<(string, StoredFolder?)>)[(account.Name, null), .. FoldersOf(account).Select(folder => (folder.Name, (StoredFolder?)folder))]));
+			(account, (IReadOnlyList<(string, StoredFolder?)>)((string, StoredFolder?)[])[(account.Name, null), .. FoldersOf(account).Select(folder => (folder.Name, (StoredFolder?)folder))]));
 
 	/// <summary>
 	/// Whether a dragged feed can be dropped on <paramref name="target"/>, a folder or an account's group. Within an account
@@ -1079,11 +1079,11 @@ public sealed partial class MainViewModel : ObservableObject
 		IReadOnlyList<SidebarItem> next;
 		if (shift)
 		{
-			next = RowSelection.Range([.. VisibleSidebarItems().Where(CanMultiSelect)], anchor, clicked);
+			next = RowSelection.Range(VisibleSidebarItems().Where(CanMultiSelect).ToList(), anchor, clicked);
 		}
 		else
 		{
-			var current = _multiSelection.Count > 0 ? _multiSelection : [anchor];
+			var current = _multiSelection.Count > 0 ? _multiSelection : (SidebarItem[])[anchor];
 			next = RowSelection.Toggle(current, clicked);
 		}
 		SetMultiSelection(next);
@@ -1124,7 +1124,7 @@ public sealed partial class MainViewModel : ObservableObject
 
 	/// <summary>Every row in the sidebar for the feed: one for each folder it's in, or the top level.</summary>
 	public IReadOnlyList<SidebarItem> RowsForFeed(IAccount account, string feedId) =>
-		[.. AllSidebarItems().Where(item => item.Account == account && item.Feed?.FeedId == feedId)];
+		AllSidebarItems().Where(item => item.Account == account && item.Feed?.FeedId == feedId).ToList();
 
 	public async Task DeleteAsync(SidebarItem item)
 	{
@@ -1344,13 +1344,13 @@ public sealed partial class MainViewModel : ObservableObject
 	public IReadOnlyList<ArticleItem> UnreadAbove(IReadOnlyList<ArticleItem> articles)
 	{
 		var first = articles.Select(IndexOf).Where(index => index >= 0).DefaultIfEmpty(-1).Min();
-		return first < 0 ? [] : [.. Articles.Take(first).Where(article => !article.IsRead)];
+		return first < 0 ? [] : Articles.Take(first).Where(article => !article.IsRead).ToList();
 	}
 
 	public IReadOnlyList<ArticleItem> UnreadBelow(IReadOnlyList<ArticleItem> articles)
 	{
 		var last = articles.Select(IndexOf).DefaultIfEmpty(-1).Max();
-		return last < 0 ? [] : [.. Articles.Skip(last + 1).Where(article => !article.IsRead)];
+		return last < 0 ? [] : Articles.Skip(last + 1).Where(article => !article.IsRead).ToList();
 	}
 
 	/// <summary>NetNewsWire's Mark Above as Read (Ctrl+Alt+K): the unread articles above the first selected one.</summary>
@@ -1669,7 +1669,7 @@ public sealed partial class MainViewModel : ObservableObject
 
 	private void SetRead(ArticleItem article, bool read)
 	{
-		article.Account.SetArticleStatus([article.ArticleId], StatusKey.Read, read);
+		article.Account.SetArticleStatus((string[])[article.ArticleId], StatusKey.Read, read);
 		article.IsRead = read;
 		ArticleStatusChanged();
 	}
@@ -1717,12 +1717,12 @@ public sealed partial class MainViewModel : ObservableObject
 		var feedNames = list.Select(pair => pair.Account).Distinct()
 			.ToDictionary(account => account, account => account.Store.GetFeeds().ToDictionary(feed => feed.FeedId, NameSorting.DisplayName));
 		// Sorted as shown: a title is what the row displays, which for a feed's untitled posts is the start of the text.
-		Articles = [.. ArticleSorting.Sort(
+		Articles = ArticleSorting.Sort(
 			list.Select(pair => new ArticleItem(pair.Account, pair.Article,
 				feedNames[pair.Account].GetValueOrDefault(pair.Article.FeedId, ""), _icons.GetValueOrDefault(IconKey(pair.Account, pair.Article.FeedId)))),
 			ColumnSortField, ColumnSortReversed, Settings.GroupByFeed,
 			item => item.Article.LogicalDatePublished, item => item.ArticleId, item => item.FeedName, item => item.Title,
-			item => !item.IsRead, item => item.IsStarred)];
+			item => !item.IsRead, item => item.IsStarred).ToList();
 		// Keeping the selection across a reload isn't the reader choosing the article again, so it doesn't mark it
 		// read; otherwise an article marked unread would turn read at the next refresh.
 		_restoringSelection = true;
@@ -1731,7 +1731,7 @@ public sealed partial class MainViewModel : ObservableObject
 			if (selectedMany is not null)
 			{
 				// A refresh keeps a multiple selection too, as far as the articles are still listed.
-				SetSelectedArticles([.. Articles.Where(article => selectedMany.Any(old => old.Account == article.Account && old.ArticleId == article.ArticleId))]);
+				SetSelectedArticles(Articles.Where(article => selectedMany.Any(old => old.Account == article.Account && old.ArticleId == article.ArticleId)).ToList());
 			}
 			else
 			{
@@ -1890,6 +1890,6 @@ public sealed partial class MainViewModel : ObservableObject
 		return SidebarItems.SelectMany(Visible);
 
 		static IEnumerable<SidebarItem> Visible(SidebarItem item) =>
-			item.IsExpanded ? item.Children.SelectMany(Visible).Prepend(item) : [item];
+			item.IsExpanded ? item.Children.SelectMany(Visible).Prepend(item) : (SidebarItem[])[item];
 	}
 }

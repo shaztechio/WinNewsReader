@@ -176,7 +176,7 @@ public sealed partial class PreferencesWindow : Window
 		_loading = false;
 	}
 
-	private static void Add(ComboBox box, IEnumerable<(string Name, object Value)> choices)
+	private static void Add(ComboBox box, (string Name, object Value)[] choices)
 	{
 		foreach (var (name, value) in choices)
 		{

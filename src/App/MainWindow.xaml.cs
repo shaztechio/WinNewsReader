@@ -544,7 +544,7 @@ public sealed partial class MainWindow : Window
 	{
 		if (!_syncingSelection)
 		{
-			ViewModel.SetSelectedArticles([.. Timeline.SelectedItems.OfType<ArticleItem>()]);
+			ViewModel.SetSelectedArticles(Timeline.SelectedItems.OfType<ArticleItem>().ToList());
 		}
 	}
 
@@ -1933,22 +1933,22 @@ public sealed partial class MainWindow : Window
 		{
 			return;
 		}
-		IReadOnlyList<ArticleItem> targets = ViewModel.SelectedArticles.Contains(article) ? ViewModel.SelectedArticles : [article];
+		IReadOnlyList<ArticleItem> targets = ViewModel.SelectedArticles.Contains(article) ? ViewModel.SelectedArticles : (ArticleItem[])[article];
 		if (targets.Any(target => !target.IsRead))
 		{
 			menu.Items.Add(MenuItem("Mark as Read", () => ViewModel.MarkRead(targets)));
 		}
 		if (targets.Any(target => target.IsRead))
 		{
-			menu.Items.Add(MenuItem("Mark as Unread", () => ViewModel.ToggleRead([.. targets.Where(target => target.IsRead)])));
+			menu.Items.Add(MenuItem("Mark as Unread", () => ViewModel.ToggleRead(targets.Where(target => target.IsRead).ToList())));
 		}
 		if (targets.Any(target => !target.IsStarred))
 		{
-			menu.Items.Add(MenuItem("Mark as Starred", () => ViewModel.ToggleStarred([.. targets.Where(target => !target.IsStarred)])));
+			menu.Items.Add(MenuItem("Mark as Starred", () => ViewModel.ToggleStarred(targets.Where(target => !target.IsStarred).ToList())));
 		}
 		if (targets.Any(target => target.IsStarred))
 		{
-			menu.Items.Add(MenuItem("Mark as Unstarred", () => ViewModel.ToggleStarred([.. targets.Where(target => target.IsStarred)])));
+			menu.Items.Add(MenuItem("Mark as Unstarred", () => ViewModel.ToggleStarred(targets.Where(target => target.IsStarred).ToList())));
 		}
 		if (ViewModel.UnreadAbove(targets) is { Count: > 0 } above)
 		{
@@ -1990,7 +1990,7 @@ public sealed partial class MainWindow : Window
 		}
 		else
 		{
-			AddGroup(menu, [MenuItem($"Open {targets.Count} Articles in Browser", () =>
+			AddGroup(menu, (MenuFlyoutItemBase[])[MenuItem($"Open {targets.Count} Articles in Browser", () =>
 			{
 				foreach (var target in targets)
 				{
@@ -1998,7 +1998,7 @@ public sealed partial class MainWindow : Window
 				}
 			})]);
 		}
-		AddGroup(menu, [MenuItem("Share…", () => Share(targets), targets.Any(target => target.LinkUrl is not null))]);
+		AddGroup(menu, (MenuFlyoutItemBase[])[MenuItem("Share…", () => Share(targets), targets.Any(target => target.LinkUrl is not null))]);
 
 		static void AddGroup(MenuFlyout menu, IReadOnlyList<MenuFlyoutItemBase> items)
 		{
@@ -2017,14 +2017,22 @@ public sealed partial class MainWindow : Window
 		}
 	}
 
-	private static object? DataContextOf(FrameworkElement? element) =>
-		element switch
+	private static object? DataContextOf(DependencyObject? element)
+	{
+		for (var current = element; current is not null; current = VisualTreeHelper.GetParent(current))
 		{
-			null => null,
-			{ DataContext: SidebarItem or ArticleItem } => element.DataContext,
-			ContentControl { Content: SidebarItem or ArticleItem } control => control.Content,
-			_ => (element as ContentControl)?.Content is FrameworkElement content ? content.DataContext : null,
-		};
+			switch (current)
+			{
+				case FrameworkElement { DataContext: SidebarItem or ArticleItem } fe:
+					return fe.DataContext;
+				case ContentControl { Content: SidebarItem or ArticleItem } control:
+					return control.Content;
+				case ContentControl { Content: FrameworkElement { DataContext: SidebarItem or ArticleItem } content }:
+					return content.DataContext;
+			}
+		}
+		return null;
+	}
 
 	private MenuFlyoutItem MenuItem(string text, Action action, bool isEnabled = true) =>
 		MenuItem(text, () => { action(); return Task.CompletedTask; }, isEnabled);
