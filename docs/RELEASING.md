@@ -52,6 +52,8 @@ Runtime, DirectML and more) and added about 27 MB to the installer. Updates afte
   uninstalling leaves feeds and settings alone.
 - The installer runs the app with `--veloapp-install`, which registers `feed:`, `feeds:` and `winnewsreader:` links, the
   `.nnwtheme` file type and a Default apps entry (`ShellRegistration`); uninstalling reverses it.
+- The Apps and Features uninstall command first launches WinNewsReader to request graceful shutdown of same-install instances,
+  then starts Velopack's uninstaller so tray icons are disposed before the install directory is removed.
 - A second launch, such as clicking a `feed:` link, hands its arguments to the copy already running (`SingleInstance`).
 
 ## Signing and the Microsoft Store
