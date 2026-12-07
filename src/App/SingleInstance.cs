@@ -59,7 +59,7 @@ public static class SingleInstance
 			return true;
 		}
 
-		var running = FindRunningInstance(dataDirectory, current.ExecutablePath);
+		var running = FindRunningInstance(dataDirectory);
 		if (!SingleInstanceProtocol.ShouldPromptToReplace(current, running, isFirstRunAfterInstall))
 		{
 			mutex.Dispose();
@@ -77,7 +77,7 @@ public static class SingleInstance
 		var acquired = TryWaitForMutex(mutex, GracefulExitTimeout);
 		if (!acquired)
 		{
-			var target = running ?? FindRunningInstance(dataDirectory, current.ExecutablePath);
+			var target = running ?? FindRunningInstance(dataDirectory);
 			if (target is not null)
 			{
 				KillProcess(target.ProcessId);
@@ -106,12 +106,12 @@ public static class SingleInstance
 		var acquired = first;
 		if (!first)
 		{
-			var running = FindRunningInstance(dataDirectory, Environment.ProcessPath ?? "");
+			var running = FindRunningInstance(dataDirectory);
 			Send(name, SingleInstanceMessage.SerializeExit());
 			acquired = TryWaitForMutex(mutex, GracefulExitTimeout);
 			if (!acquired)
 			{
-				var target = running ?? FindRunningInstance(dataDirectory, Environment.ProcessPath ?? "");
+				var target = running ?? FindRunningInstance(dataDirectory);
 				if (target is not null)
 				{
 					KillProcess(target.ProcessId);
@@ -181,42 +181,14 @@ public static class SingleInstance
 		}
 	}
 
-	private static InstanceInfo? FindRunningInstance(string dataDirectory, string currentExecutablePath)
+	private static InstanceInfo? FindRunningInstance(string dataDirectory)
 	{
 		var recorded = InstanceInfo.Read(dataDirectory);
 		if (recorded is not null && recorded.ProcessId != Environment.ProcessId && IsWinNewsReaderProcessAlive(recorded.ProcessId))
 		{
 			return recorded;
 		}
-
-		// Older builds (before instance.json) still hold the mutex; locate the running WinNewsReader process directly.
-		InstanceInfo? fallback = null;
-		foreach (var process in Process.GetProcessesByName("WinNewsReader"))
-		{
-			try
-			{
-				if (process.Id == Environment.ProcessId || process.HasExited)
-				{
-					continue;
-				}
-				var path = TryGetExecutablePath(process);
-				var version = TryGetFileVersion(path);
-				var candidate = new InstanceInfo(process.Id, path, version);
-				if (fallback is null || (!string.IsNullOrEmpty(path) && !string.Equals(path, currentExecutablePath, StringComparison.OrdinalIgnoreCase)))
-				{
-					fallback = candidate;
-				}
-			}
-			catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
-			{
-				// Access denied or process exited between enumeration and inspection.
-			}
-			finally
-			{
-				process.Dispose();
-			}
-		}
-		return fallback;
+		return null;
 	}
 
 	private static bool IsWinNewsReaderProcessAlive(int processId)
@@ -239,30 +211,6 @@ public static class SingleInstance
 			return process.MainModule?.FileName ?? "";
 		}
 		catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
-		{
-			return "";
-		}
-	}
-
-	private static string TryGetFileVersion(string executablePath)
-	{
-		if (string.IsNullOrEmpty(executablePath) || !File.Exists(executablePath))
-		{
-			return "";
-		}
-		try
-		{
-			var info = FileVersionInfo.GetVersionInfo(executablePath);
-			var product = SingleInstanceProtocol.NormalizeVersion(info.ProductVersion);
-			if (product.Length > 0)
-			{
-				return product;
-			}
-			return info.FileMajorPart > 0 || info.FileMinorPart > 0 || info.FileBuildPart > 0
-				? $"{info.FileMajorPart}.{info.FileMinorPart}.{info.FileBuildPart}"
-				: "";
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
 			return "";
 		}
