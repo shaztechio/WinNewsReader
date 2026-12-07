@@ -44,6 +44,8 @@ public static class SingleInstance
 		return "WinNewsReader-" + hash;
 	}
 
+	private static string ExitPipeName(int processId) => $"WinNewsReader-Exit-{processId}";
+
 	/// <summary>
 	/// True if this copy owns the data folder and should carry on; false if another copy owns it (and has been handed the
 	/// launch targets, or the user chose to keep it running).
@@ -166,6 +168,7 @@ public static class SingleInstance
 		_listenerCts = new CancellationTokenSource();
 		var token = _listenerCts.Token;
 		_ = Task.Run(() => ListenAsync(name, token));
+		_ = Task.Run(() => ListenAsync(ExitPipeName(current.ProcessId), token, acceptLaunch: false));
 	}
 
 	private static bool TryWaitForMutex(Mutex mutex, TimeSpan timeout)
@@ -252,8 +255,12 @@ public static class SingleInstance
 				var exeDir = string.IsNullOrEmpty(exePath) ? null : Path.GetDirectoryName(exePath);
 				if (exeDir is not null && string.Equals(Path.GetFullPath(exeDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), normalizedDir, StringComparison.OrdinalIgnoreCase))
 				{
-					process.Kill();
-					process.WaitForExit((int)KillWaitTimeout.TotalMilliseconds);
+					Send(ExitPipeName(process.Id), SingleInstanceMessage.SerializeExit(), 500);
+					if (!process.WaitForExit((int)GracefulExitTimeout.TotalMilliseconds))
+					{
+						process.Kill();
+						process.WaitForExit((int)KillWaitTimeout.TotalMilliseconds);
+					}
 				}
 			}
 			catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
@@ -267,12 +274,12 @@ public static class SingleInstance
 		}
 	}
 
-	private static void Send(string name, string payload)
+	private static void Send(string name, string payload, int timeoutMilliseconds = 3000)
 	{
 		try
 		{
 			using var client = new NamedPipeClientStream(".", name, PipeDirection.Out, PipeOptions.CurrentUserOnly);
-			client.Connect(3000);
+			client.Connect(timeoutMilliseconds);
 			using var writer = new StreamWriter(client, Encoding.UTF8);
 			writer.Write(payload);
 		}
@@ -282,7 +289,7 @@ public static class SingleInstance
 		}
 	}
 
-	private static async Task ListenAsync(string name, CancellationToken cancellationToken)
+	private static async Task ListenAsync(string name, CancellationToken cancellationToken, bool acceptLaunch = true)
 	{
 		while (!cancellationToken.IsCancellationRequested)
 		{
@@ -302,7 +309,10 @@ public static class SingleInstance
 					_exitHandler?.Invoke();
 					return;
 				}
-				Launched?.Invoke(message.Targets);
+				if (acceptLaunch)
+				{
+					Launched?.Invoke(message.Targets);
+				}
 			}
 			catch (OperationCanceledException)
 			{
