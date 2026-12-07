@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WinNewsReader.Core;
 
@@ -74,7 +75,7 @@ public enum SingleInstanceCommand
 
 public sealed record SingleInstanceMessage(SingleInstanceCommand Command, IReadOnlyList<string> Targets)
 {
-	private sealed record ControlPayload(string Command);
+	private sealed record ControlPayload([property: JsonPropertyName("command")] string Command);
 
 	/// <summary>Serializes a normal launch handoff as a JSON string array so older versions still understand it.</summary>
 	public static string SerializeLaunch(IReadOnlyList<string> targets) => JsonSerializer.Serialize(targets);

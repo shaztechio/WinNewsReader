@@ -30,9 +30,19 @@ public sealed class SingleInstanceProtocolTests : IDisposable
 	public void ExitMessageRoundTripsAsControlObject()
 	{
 		var payload = SingleInstanceMessage.SerializeExit();
-		Assert.StartsWith("{", payload);
+		Assert.Equal("""{"command":"exit"}""", payload);
 
 		var parsed = SingleInstanceMessage.Parse(payload);
+		Assert.NotNull(parsed);
+		Assert.Equal(SingleInstanceCommand.Exit, parsed.Command);
+		Assert.Empty(parsed.Targets);
+	}
+
+	[Fact]
+	public void DocumentedLowercaseExitPayloadIsParsed()
+	{
+		var parsed = SingleInstanceMessage.Parse("""{"command":"exit"}""");
+
 		Assert.NotNull(parsed);
 		Assert.Equal(SingleInstanceCommand.Exit, parsed.Command);
 		Assert.Empty(parsed.Targets);
